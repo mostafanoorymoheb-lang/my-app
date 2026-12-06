@@ -17,6 +17,8 @@ window.applyTheme = function(){
   var mc = document.querySelector('meta[name=theme-color]'); if(mc) mc.content = light ? '#f3f5fa' : '#05060a';
 };
 applyTheme();
+// entry password set on this device → hide everything until it is typed
+if(localStorage.getItem('myapp.lock')) document.documentElement.classList.add('locked');
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
 </script>
 <style>
@@ -266,9 +268,24 @@ select.in{appearance:none}
 .rem:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);margin-top:10px;flex:none}
 .rem .x{margin-inline-start:auto;color:var(--dim);cursor:pointer}
 .set-row .ico{width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--neon)}
+/* entry password screen */
+#lock{display:none}
+html.locked body{overflow:hidden}
+html.locked body > :not(#lock){visibility:hidden}
+html.locked #lock{display:flex;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(420px 320px at 50% 30%, rgba(0,234,255,.10), transparent 70%), var(--bg)}
+.lock-box{width:100%;max-width:320px;text-align:center}
+.lock-ic{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;border:1px solid var(--neon);display:grid;place-items:center;color:var(--neon);box-shadow:var(--glow), inset 0 0 18px rgba(0,234,255,.12)}
+.lock-ic svg.ic{width:30px;height:30px}
+.lock-box h2{margin:0;font-size:22px;font-weight:700}
+.lock-box .in{text-align:center;font-size:18px;letter-spacing:4px;margin:18px 0 12px}
+.lock-msg{min-height:22px;margin-top:10px;font-size:13px;color:var(--red)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)}}
 </style>
 </head>
 <body>
+<div id="lock"></div>
 <header>
   <button class="icon-btn" id="backBtn" style="display:none"></button>
   <div class="htxt"><small id="hSub"></small><h1 id="hTitle">چالش‌ها</h1></div>
@@ -1068,6 +1085,10 @@ function renderMore(){
         <div class="muted" id="syncState">${canSync() ? syncStateText() : 'وصل نیست — برای تنظیم بزن'}</div></div>
         ${canSync() ? `<button class="btn neon" id="syncNowBtn" style="padding:8px 12px">${ic('sync','style="pointer-events:none"')}</button>` : ic('lock')}</div>
     </div>` : ''}
+    ${window.crypto && crypto.subtle ? `<div class="card" style="padding:4px 18px">
+      <div class="set-row" id="lockBtn"><div class="ico">${ic('lock')}</div><div class="grow"><b style="font-weight:500">رمز ورود</b>
+        <div class="muted">${lockCfg() ? 'روشن — برای عوض کردن یا برداشتن بزن' : 'خاموش — برای گذاشتن رمز بزن'}</div></div></div>
+    </div>` : ''}
     <div class="card" style="padding:4px 18px">
       <div class="set-row" id="exportBtn"><div class="ico">${ic('save')}</div><div class="grow"><b style="font-weight:500">ساخت فایل پشتیبان</b>
         <div class="muted">${last ? 'آخرین بار: ' + weekday(last) + ' ' + dayMonth(last) : 'هنوز پشتیبان نگرفته‌ای'}</div></div></div>
@@ -1213,6 +1234,78 @@ function openSyncForm(){
   };
 }
 
+// ---------- entry password: asked when the app opens and after 1 minute away ----------
+// kept per device (never synced); only a salted hash is stored, not the password itself
+const LOCK_KEY = 'myapp.lock', LOCK_AWAY = 60000;
+const lockCfg = () => { try{ return JSON.parse(localStorage.getItem(LOCK_KEY)) || null; }catch(e){ return null; } };
+const hexOf = u8 => [...u8].map(b => b.toString(16).padStart(2,'0')).join('');
+async function passHash(pass, saltHex){
+  const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return hexOf(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, base, 256)));
+}
+async function setLockPass(pass){
+  const salt = hexOf(crypto.getRandomValues(new Uint8Array(16)));
+  localStorage.setItem(LOCK_KEY, JSON.stringify({salt, hash:await passHash(pass, salt)}));
+}
+const checkPass = async pass => { const c = lockCfg(); return !c || await passHash(pass, c.salt) === c.hash; };
+
+let lockFails = 0, lockWait = 0, hiddenAt = 0;
+function showLock(){
+  if(!lockCfg() || !(window.crypto && crypto.subtle)){ document.documentElement.classList.remove('locked'); return; }
+  document.documentElement.classList.add('locked');
+  if($('#lockForm')) return;
+  $('#lock').innerHTML = `<div class="lock-box">
+    <div class="lock-ic">${ic('lock')}</div>
+    <h2>اپ من</h2><div class="muted">رمز ورود را بزن</div>
+    <form id="lockForm"><input class="in" id="lockIn" type="password" dir="ltr" autocomplete="current-password">
+      <button class="btn neon block">ورود</button></form>
+    <div class="lock-msg" id="lockMsg"></div></div>`;
+  const inp = $('#lockIn'); setTimeout(() => inp.focus(), 50);
+  $('#lockForm').onsubmit = async e => {
+    e.preventDefault();
+    const left = Math.ceil((lockWait - Date.now()) / 1000);
+    if(left > 0){ $('#lockMsg').textContent = `${faNum(left)} ثانیه صبر کن`; return; }
+    if(await checkPass(inp.value)){
+      lockFails = 0; $('#lock').innerHTML = ''; document.documentElement.classList.remove('locked'); return;
+    }
+    inp.value = ''; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    if(navigator.vibrate) navigator.vibrate(120);
+    if(++lockFails >= 5){ lockFails = 0; lockWait = Date.now() + 30000; $('#lockMsg').textContent = '۵ بار اشتباه — ۳۰ ثانیه صبر کن'; }
+    else $('#lockMsg').textContent = 'رمز اشتباه است';
+  };
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden') hiddenAt = Date.now();
+  else if(hiddenAt && Date.now() - hiddenAt > LOCK_AWAY) showLock();
+});
+
+function openLockForm(){
+  const on = !!lockCfg();
+  $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet">
+    <h2>رمز ورود</h2>
+    <div class="muted">هر بار که اپ باز می‌شود، و وقتی بیش از یک دقیقه بیرون بوده‌ای، رمز خواسته می‌شود. رمز فقط مال همین دستگاه است؛ روی گوشی و ویندوز جدا بگذار.</div>
+    ${on ? '<label>رمز فعلی</label><input class="in" id="lOld" type="password" dir="ltr" autocomplete="current-password">' : ''}
+    <label>${on ? 'رمز تازه' : 'رمز'}</label><input class="in" id="lNew" type="password" dir="ltr" autocomplete="new-password">
+    <label>تکرار رمز</label><input class="in" id="lNew2" type="password" dir="ltr" autocomplete="new-password">
+    <div class="hint">حداقل ۴ حرف یا عدد. اگر فراموشش کنی باید اطلاعات این اپ در مرورگر پاک شود؛ با همگام‌سازی روشن، یادداشت‌ها از نسخه‌ی آنلاین برمی‌گردند.</div>
+    <div class="confirm-row">${on ? '<button class="btn text" id="lOff">برداشتن رمز</button>' : ''}<button class="btn neon" id="lSet">${on ? 'عوض کن' : 'بگذار'}</button></div>
+  </div></div>`;
+  $('#sheetBg').addEventListener('click', e => { if(e.target.id === 'sheetBg') closeSheet(); });
+  const oldOk = async () => { if(!on) return true; const ok = await checkPass($('#lOld').value); if(!ok) toast('رمز فعلی اشتباه است'); return ok; };
+  if($('#lOff')) $('#lOff').onclick = async () => {
+    if(!await oldOk()) return;
+    localStorage.removeItem(LOCK_KEY); closeSheet(); toast('رمز ورود برداشته شد');
+  };
+  $('#lSet').onclick = async () => {
+    const a = $('#lNew').value, b = $('#lNew2').value;
+    if(a.length < 4) return toast('رمز باید حداقل ۴ حرف باشد');
+    if(a !== b) return toast('تکرار رمز یکی نیست');
+    if(!await oldOk()) return;
+    await setLockPass(a); closeSheet(); toast(on ? 'رمز عوض شد' : 'رمز ورود گذاشته شد');
+  };
+}
+
 // live countdown without rebuilding the page
 let lastStates = '';
 function tick(){
@@ -1337,8 +1430,9 @@ document.addEventListener('click', e => {
   if(ro){ view.routine = ro.dataset.routine; view.open = null; render(); window.scrollTo(0,0); return; }
   if(e.target.closest('#rDelBtn')){ const r = S.routines.find(x => x.id === view.routine); if(r) confirmBox(`برنامه‌ی «${esc(r.title)}» حذف شود؟`, 'حذف', () => {
     S.routines = S.routines.filter(x => x.id !== r.id); markDeleted(r.id); view.routine = null; save(); }); return; }
-  const t = e.target.closest('[data-open],[data-note],[data-hit],[data-undo],[data-tab],[data-goto],[data-theme-set],[data-cnames],#delBtn,#exportBtn,#importBtn,#syncNowBtn,#syncBtn');
+  const t = e.target.closest('[data-open],[data-note],[data-hit],[data-undo],[data-tab],[data-goto],[data-theme-set],[data-cnames],#delBtn,#exportBtn,#importBtn,#syncNowBtn,#syncBtn,#lockBtn');
   if(!t) return;
+  if(t.id === 'lockBtn'){ openLockForm(); return; }
   if(t.dataset.cnames){ openColorNames(); return; }
   if(t.dataset.themeSet){ localStorage.setItem('myapp.theme', t.dataset.themeSet); applyTheme(); render(); return; }
   if(t.id === 'syncNowBtn'){ syncNow(true); return; }
@@ -1384,6 +1478,7 @@ $('#backBtn').onclick = () => { view.open = null; view.routine = null; render();
 $('#editBtn').onclick = () => view.routine ? openRoutineForm(S.routines.find(x => x.id === view.routine)) : openForm(S.challenges.find(x => x.id === view.open));
 $('#shareBtn').onclick = () => share(S.challenges.find(x => x.id === view.open));
 
+showLock();
 importBaked();
 save();
 render();
