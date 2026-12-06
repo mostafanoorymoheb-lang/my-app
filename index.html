@@ -666,7 +666,7 @@ function renderMore(){
       <div class="set-row" id="importBtn"><div class="ico">${ic('upload')}</div><div class="grow"><b style="font-weight:500">بازگردانی از فایل</b>
         <div class="muted">همه‌چیز با محتوای فایل جایگزین می‌شود</div></div></div>
     </div>
-    <div class="muted" style="padding:6px 6px">پشتیبان شامل یادداشت‌ها، عکس‌ها، ویس‌ها و چالش‌هاست. آن را در «پیام‌های ذخیره‌شده»ی تلگرام بفرست. اطلاعات اپ فقط روی همین گوشی است.</div>`;
+    <div class="muted" style="padding:6px 6px">پشتیبان شامل یادداشت‌ها، عکس‌ها، ویس‌ها و چالش‌هاست. آن را در «پیام‌های ذخیره‌شده»ی تلگرام بفرست. ${canSync() ? 'همگام‌سازی روشن است و نسخه‌ی قفل‌شده‌ی اطلاعات در گیت‌هاب هم هست.' : 'اطلاعات اپ فقط روی همین دستگاه است.'}</div>`;
 }
 
 // ---------- online sync: encrypted on the device, stored in the user's private GitHub repo ----------
