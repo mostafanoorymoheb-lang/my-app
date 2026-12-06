@@ -380,6 +380,8 @@ function render(){
 }
 
 function backupBanner(){
+  // with sync on, the encrypted online copy is the backup; only nag if sync has stalled for a week
+  if(canSync() && Date.now() - (S.lastSync || Date.now()) < 7*DAY) return '';
   const last = S.lastBackup || 0;
   if(Date.now() - last < 7*DAY) return '';
   return `<div class="banner" data-goto="more">${ic('bell')}<div class="grow">${last ? `${faNum(Math.floor((Date.now()-last)/DAY))} روز از آخرین پشتیبان گذشته` : 'هنوز پشتیبان نگرفته‌ای'}</div><span class="muted">پشتیبان ←</span></div>`;
