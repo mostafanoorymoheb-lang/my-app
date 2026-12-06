@@ -30,6 +30,8 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;str
 header{position:sticky;top:0;z-index:5;padding:calc(18px + env(safe-area-inset-top)) 20px 10px;display:flex;align-items:center;gap:10px;
   background:linear-gradient(var(--bg) 60%, transparent)}
 .htxt{flex:1;min-width:0}
+/* on a wide (computer) window keep the header in line with the centred content */
+@media (min-width:600px){ header{padding-left:calc(50% - 262px);padding-right:calc(50% - 262px)} }
 .htxt small{display:block;color:var(--muted);font-size:12px;letter-spacing:.2px}
 header h1{font-size:26px;font-weight:700;margin:0;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{background:transparent;border:1px solid var(--line2);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;color:var(--text)}
