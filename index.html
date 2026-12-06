@@ -181,6 +181,18 @@ select.in{appearance:none}
 .note .thumb{width:100%;border-radius:12px;display:block;margin-bottom:8px;max-height:170px;object-fit:cover;background:var(--s2)}
 .note .meta{display:flex;gap:10px;margin-top:8px;color:var(--c);font-size:11px;align-items:center}
 .note .meta svg{width:14px;height:14px}
+.note{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.search .selbtn{background:none;border:0;color:var(--muted);padding:6px;margin-inline-end:-6px;cursor:pointer;display:grid;place-items:center}
+.selbar{display:flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--neon);border-radius:16px;padding:5px 6px;margin-bottom:12px;
+  box-shadow:0 0 14px color-mix(in srgb, var(--neon) 25%, transparent)}
+.selbar b{flex:1;font-weight:600;font-size:14px;padding:0 4px}
+.selbar button{background:none;border:0;color:var(--text);padding:8px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
+.selbar button.txt{font-size:12px;border:1px solid var(--line2);padding:5px 11px;border-radius:999px}
+.selbar button.red{color:#ff3b63}
+.notes.selecting .note:after{content:"";position:absolute;top:10px;left:10px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--dim);
+  background:var(--s1);display:grid;place-items:center;font-size:13px;font-weight:800;color:#000}
+.notes.selecting .note.picked{outline:2px solid var(--neon);outline-offset:-2px}
+.notes.selecting .note.picked:after{content:"✓";background:var(--neon);border-color:var(--neon);box-shadow:0 0 10px var(--neon)}
 .colors{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
 .colors button{width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;background:var(--c);box-shadow:0 0 8px color-mix(in srgb, var(--c) 50%, transparent)}
 .colors button.on{outline:2px solid var(--c);outline-offset:3px}
@@ -503,6 +515,21 @@ function renderDetail(c){
 
 // ---------- notes ----------
 let noteQuery = '', noteArchive = false, noteColor = 0; // 0 = all colours
+// selecting many notes (select button or long-press): noteSel = ids picked, null = not selecting
+let noteSel = null, noteVisible = [], pressT = null, pressed = false;
+function showSel(){
+  document.querySelectorAll('#noteGrid .note').forEach(el => el.classList.toggle('picked', noteSel.has(el.dataset.note)));
+  const n = $('#selN'); if(n) n.textContent = noteSel.size ? `${faNum(noteSel.size)} انتخاب شده` : 'انتخاب کن';
+}
+// long-press a note to start selecting
+document.addEventListener('pointerdown', e => {
+  pressed = false; clearTimeout(pressT);
+  const el = e.target.closest('#noteGrid .note'); if(!el || noteSel) return;
+  pressT = setTimeout(() => { pressed = true; noteSel = new Set([el.dataset.note]); if(navigator.vibrate) navigator.vibrate(30); renderNotes(); }, 500);
+});
+['pointerup','pointercancel','pointermove'].forEach(ev => document.addEventListener(ev, e => {
+  if(ev === 'pointermove' && Math.abs(e.movementX) + Math.abs(e.movementY) < 4) return; clearTimeout(pressT); }));
+document.addEventListener('contextmenu', e => { if(e.target.closest('#noteGrid .note')) e.preventDefault(); });
 
 // ColorNote notes baked into this file by _tools\build.ps1; merged in once
 function importBaked(){
@@ -525,14 +552,33 @@ const listBody = items => items.map(i => (i.done ? '[V] ' : '') + i.text).join('
 function renderNotes(){
   const nArch = S.notes.filter(n => n.archived).length;
   setHeader('یادداشت‌ها', `${faNum(S.notes.length - nArch)} یادداشت`);
-  main.innerHTML = `<div class="search">${ic('search')}<input id="noteSearch" placeholder="جستجو" value="${esc(noteQuery)}"></div>
+  main.innerHTML = (noteSel
+    ? `<div class="selbar"><button id="selCancel" title="بستن">${ic('x','style="pointer-events:none"')}</button><b id="selN"></b>
+        <button class="txt" id="selAll">همه</button>
+        <button id="selArch" title="${noteArchive ? 'درآوردن از بایگانی' : 'بایگانی'}">${ic(noteArchive ? 'unarchive' : 'archive','style="pointer-events:none"')}</button>
+        <button class="red" id="selDel" title="حذف">${ic('trash','style="pointer-events:none"')}</button></div>`
+    : `<div class="search">${ic('search')}<input id="noteSearch" placeholder="جستجو" value="${esc(noteQuery)}"><button class="selbtn" id="selBtn" title="انتخاب چند یادداشت">${ic('list','style="pointer-events:none"')}</button></div>`) + `
     ${nArch ? `<div class="seg"><button data-arch="0" class="${!noteArchive?'on':''}">همه</button><button data-arch="1" class="${noteArchive?'on':''}">بایگانی <span class="muted">${faNum(nArch)}</span></button></div>` : ''}
     <div class="cfilter" id="colorFilter"></div>
     <div id="noteGrid"></div>`;
-  $('#noteSearch').addEventListener('input', e => { noteQuery = e.target.value; drawNoteGrid(); });
+  if(noteSel){
+    $('#selCancel').onclick = () => { noteSel = null; renderNotes(); };
+    $('#selAll').onclick = () => { const all = noteVisible.every(id => noteSel.has(id));
+      noteVisible.forEach(id => all ? noteSel.delete(id) : noteSel.add(id)); showSel(); };
+    $('#selDel').onclick = () => { const ids = [...noteSel]; if(!ids.length) return toast('یادداشتی انتخاب نشده');
+      confirmBox(`${faNum(ids.length)} یادداشت حذف شود؟`, 'حذف', () => {
+        S.notes.filter(n => noteSel.has(n.id)).forEach(n => { (n.att||[]).forEach(a => DB.del(a.id)); markDeleted(n.id); });
+        S.notes = S.notes.filter(n => !noteSel.has(n.id)); noteSel = null; save(); toast(`${faNum(ids.length)} یادداشت حذف شد`); }); };
+    $('#selArch').onclick = () => { const ids = [...noteSel]; if(!ids.length) return toast('یادداشتی انتخاب نشده');
+      const now = Date.now(); S.notes.filter(n => noteSel.has(n.id)).forEach(n => { n.archived = !noteArchive; n.updated = now; });
+      noteSel = null; save(); renderNotes(); toast(noteArchive ? `${faNum(ids.length)} یادداشت از بایگانی درآمد` : `${faNum(ids.length)} یادداشت بایگانی شد`); };
+  } else {
+    $('#noteSearch').addEventListener('input', e => { noteQuery = e.target.value; drawNoteGrid(); });
+    $('#selBtn').onclick = () => { noteSel = new Set(); renderNotes(); };
+  }
   $('#colorFilter').onclick = e => { const b = e.target.closest('[data-cf]'); if(!b) return;
     const c = +b.dataset.cf; noteColor = noteColor === c ? 0 : c; drawNoteGrid(); };
-  main.querySelectorAll('[data-arch]').forEach(b => b.onclick = () => { noteArchive = b.dataset.arch === '1'; renderNotes(); });
+  main.querySelectorAll('[data-arch]').forEach(b => b.onclick = () => { noteArchive = b.dataset.arch === '1'; if(noteSel) noteSel = new Set(); renderNotes(); });
   drawNoteGrid();
 }
 function drawNoteGrid(){
@@ -549,9 +595,10 @@ function drawNoteGrid(){
     + `<button data-cnames="1" class="all" title="اسم رنگ‌ها">${ic('edit','style="width:14px;height:14px;pointer-events:none"')}</button>` : '';
   const list = pool.filter(n => !noteColor || (n.color||3) === noteColor).sort((a,b) => b.updated - a.updated);
   const grid = $('#noteGrid');
+  noteVisible = list.map(n => n.id);
   if(!S.notes.length){ grid.innerHTML = `<div class="empty">${ic('note')}<div>یادداشتی نداری</div></div>`; return; }
   if(!list.length){ grid.innerHTML = `<div class="empty">${ic('search')}<div>چیزی پیدا نشد</div></div>`; return; }
-  grid.innerHTML = `<div class="notes">` + list.map(n => {
+  grid.innerHTML = `<div class="notes ${noteSel ? 'selecting' : ''}">` + list.map(n => {
     const atts = n.att || [];
     const img = atts.find(a => a.kind === 'img'), nImg = atts.filter(a => a.kind === 'img').length, nAud = atts.filter(a => a.kind === 'audio').length;
     const body = isList(n)
@@ -564,6 +611,7 @@ function drawNoteGrid(){
     </div>`;
   }).join('') + `</div>`;
   fillFiles(grid);
+  if(noteSel) showSel();
 }
 // name each colour's topic, like ColorNote's colour labels
 function openColorNames(){
@@ -1021,9 +1069,12 @@ document.addEventListener('click', e => {
   if(t.id === 'syncNowBtn'){ syncNow(true); return; }
   if(t.id === 'syncBtn'){ openSyncForm(); return; }
   const c = S.challenges.find(x => x.id === view.open);
-  if(t.dataset.note){ openNote(S.notes.find(x => x.id === t.dataset.note)); }
+  if(t.dataset.note){
+    if(pressed){ pressed = false; return; } // the click that ends a long-press
+    if(noteSel){ noteSel.has(t.dataset.note) ? noteSel.delete(t.dataset.note) : noteSel.add(t.dataset.note); showSel(); return; }
+    openNote(S.notes.find(x => x.id === t.dataset.note)); }
   else if(t.dataset.open){ view.open = t.dataset.open; render(); window.scrollTo(0,0); }
-  else if(t.dataset.tab || t.dataset.goto){ view.tab = t.dataset.tab || t.dataset.goto; view.open = null; render(); window.scrollTo(0,0); }
+  else if(t.dataset.tab || t.dataset.goto){ noteSel = null; view.tab = t.dataset.tab || t.dataset.goto; view.open = null; render(); window.scrollTo(0,0); }
   else if(t.dataset.hit && c && status(c) === 'run'){
     c.hits.push({pid:t.dataset.hit, t:Date.now()}); c.updated = Date.now(); save(); render();
     if(navigator.vibrate) navigator.vibrate(60);
