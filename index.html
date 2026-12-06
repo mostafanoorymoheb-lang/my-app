@@ -967,7 +967,19 @@ setInterval(tick, 1000);
 syncNow(false);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') syncNow(false); });
 // installed-app support (only on the online https copy)
-if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => {
+    r.update();
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') r.update(); });
+  });
+  // a new version took over: reload once so it shows right away (not while a note is open)
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!hadController || reloaded) return; reloaded = true;
+    const go = () => $('#sheet').innerHTML ? setTimeout(go, 2000) : location.reload(); go();
+  });
+}
 window.__app = {get S(){return S}, render, DB, backupFile, restoreBackup, shrinkImage, syncNow, merge};
 })();
 </script>
