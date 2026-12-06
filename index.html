@@ -591,8 +591,9 @@ function openNote(n){
   const isNew = !n;
   const d = isNew ? {id:uid(), title:'', body:'', color:3, type:'text', att:[]} : {...n, att:[...(n.att||[])]};
   const added = [], removed = [];
-  let audioEl = null;
+  let audioEl = null, opened = false;
   const draw = () => {
+    const scroll = opened && $('#sheet .sheet') ? $('#sheet .sheet').scrollTop : 0;
     const items = listItems(d.body);
     const imgs = d.att.filter(a => a.kind === 'img'), auds = d.att.filter(a => a.kind === 'audio');
     $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" style="--c:${NOTE_COLORS[d.color]}">
@@ -616,6 +617,9 @@ function openNote(n){
       ${colorName(d.color) ? `<div class="hint" style="color:${NOTE_COLORS[d.color]}">${esc(colorName(d.color))}</div>` : ''}
       <div class="confirm-row">${isNew ? '' : `<button class="btn text" id="nDel" style="flex:0">${ic('trash')}</button><button class="btn text" id="nArch" style="flex:0">${ic(d.archived?'unarchive':'archive')}</button>`}<button class="btn neon" id="nSave">ذخیره</button></div>
     </div></div>`;
+    // redrawing an open note (tick, delete, colour…): no opening animation again, same scroll place
+    if(opened){ $('#sheetBg').style.animation = 'none'; const s = $('#sheet .sheet'); s.style.animation = 'none'; s.scrollTop = scroll; }
+    opened = true;
     fillFiles($('#sheet'));
     // checklist rows are editable text boxes: read their text back (an emptied row is dropped)
     const sync = () => {
