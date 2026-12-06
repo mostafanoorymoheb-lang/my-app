@@ -267,6 +267,30 @@ select.in{appearance:none}
 .rem{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;white-space:pre-line}
 .rem:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);margin-top:10px;flex:none}
 .rem .x{margin-inline-start:auto;color:var(--dim);cursor:pointer}
+/* مانده‌ها: things still owed (qaza prayers, fasts, kaffara, people's rights) */
+.dhead{display:flex;align-items:center;gap:8px}
+.dhead .add{margin-inline-start:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:none;display:grid;place-items:center;cursor:pointer;color:var(--neon)}
+.dgrp{font-size:12px;color:var(--muted);margin:12px 0 0}
+.dsum{font-size:12px;color:var(--muted)}
+.debt{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.debt:last-child{border-bottom:0}
+.debt .info{flex:1;min-width:0;cursor:pointer}
+.debt .info b{font-weight:500;font-size:14px}
+.debt .info .muted{font-size:11px;white-space:pre-line}
+.debt .left{text-align:center;min-width:54px;cursor:pointer}
+.debt .left b{display:block;font-size:19px;font-weight:600;line-height:1.3;color:var(--amber);text-shadow:0 0 10px color-mix(in srgb, var(--amber) 45%, transparent)}
+.debt .left small{font-size:10px;color:var(--muted)}
+.debt.paid .info b{color:var(--muted);text-decoration:line-through}
+.debt.paid .left b{color:var(--lime);text-shadow:none;font-size:15px}
+.dbar{height:3px;border-radius:9px;background:var(--trk);margin-top:6px;overflow:hidden}
+.dbar i{display:block;height:100%;background:var(--lime);box-shadow:0 0 8px var(--lime);border-radius:9px}
+.dbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:none;display:grid;place-items:center;cursor:pointer;color:var(--muted);flex:none}
+.dbtn.plus{border-color:var(--lime);color:var(--lime);box-shadow:0 0 12px color-mix(in srgb, var(--lime) 30%, transparent)}
+.dbtn:active{transform:scale(.92)}
+.dbtn svg{pointer-events:none;width:17px;height:17px}
+.dkinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dkinds button{border:1px solid var(--line2);background:none;border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--muted)}
+.dkinds button.on{border-color:var(--neon);color:var(--neon);box-shadow:var(--glow)}
 .set-row .ico{width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--neon)}
 /* entry password screen */
 #lock{display:none}
@@ -320,6 +344,7 @@ const P = {
   more:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   back:'<path d="M9 6l6 6-6 6"/>',
+  undo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   share:'<path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -347,9 +372,9 @@ const ic = (n, extra='') => `<svg class="ic" viewBox="0 0 24 24" ${extra}>${P[n]
 
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.challenges){ s.notes = s.notes || []; s.deleted = s.deleted || {}; s.routines = s.routines || [];
-    s.hesab = s.hesab || []; s.hrem = s.hrem || []; return s; } }catch(e){}
+    s.hesab = s.hesab || []; s.hrem = s.hrem || []; s.hdebt = s.hdebt || []; return s; } }catch(e){}
   // the online (synced) copy starts empty so two devices don't each add the sample challenge
-  return SEED ? seed() : {challenges:[], notes:[], routines:[], hesab:[], hrem:[], deleted:{}};
+  return SEED ? seed() : {challenges:[], notes:[], routines:[], hesab:[], hrem:[], hdebt:[], deleted:{}};
 }
 // every change is saved on the device, then sent online a few seconds later
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); if(typeof scheduleSync === 'function') scheduleSync(); }
@@ -365,7 +390,7 @@ function seed(){
     id:uid(), title:'دست نزدن به صورت', days:5, start:d.getTime(),
     fine:500000, reward:'یه پیتزا', note:'',
     people:[{id:uid(), name:'من'}], hits:[], updated:Date.now()
-  }], notes:[], routines:[], hesab:[], hrem:[], deleted:{}};
+  }], notes:[], routines:[], hesab:[], hrem:[], hdebt:[], deleted:{}};
 }
 
 // ColorNote colour numbers (1–9), shown as neon tints
@@ -735,6 +760,11 @@ function renderHesab(){
         <div class="grow"><b style="font-weight:600">حساب امروز</b><div class="muted">هنوز ننوشتی · بزن تا بنویسی</div></div></div>`}
     ${!yd ? `<div class="muted" data-hday="${t-1}" style="cursor:pointer;margin:-4px 8px 12px">دیروز را ننوشتی؟ <span style="color:var(--neon)">بنویس ←</span></div>` : ''}
     <div class="card" style="padding:12px 18px">
+      <div class="dhead"><div><div class="muted">مانده‌ها · باید ادا شود</div><div class="dsum">${debtSummary()}</div></div>
+        <button class="add" id="debtAdd">${ic('plus','style="width:17px;height:17px;pointer-events:none"')}</button></div>
+      <div id="debtList">${debtListHtml()}</div>
+    </div>
+    <div class="card" style="padding:12px 18px">
       <div class="muted">یادآوری‌های مهم</div>
       <div id="remList">${S.hrem.slice().sort((a,b) => a.created - b.created).map(r =>
         `<div class="rem"><span class="grow">${esc(r.text)}</span><span class="x" data-rdel="${r.id}">${ic('x','style="width:15px;height:15px;pointer-events:none"')}</span></div>`).join('')}</div>
@@ -748,7 +778,100 @@ function renderHesab(){
     const r = S.hrem.find(y => y.id === x.dataset.rdel);
     confirmBox(`یادآوری «${esc(r.text.slice(0,40))}» پاک شود؟`, 'پاک کن', () => { S.hrem = S.hrem.filter(y => y.id !== r.id); markDeleted(r.id); save(); }); };
   if($('#hSearch')) $('#hSearch').addEventListener('input', e => { hesabQuery = e.target.value; drawHesabList(); });
+  $('#debtAdd').onclick = () => openDebtForm(null);
+  $('#debtList').onclick = e => {
+    const p = e.target.closest('[data-dplus]'), m = e.target.closest('[data-dminus]'), o = e.target.closest('[data-dopen]');
+    if(p) debtPay(S.hdebt.find(d => d.id === p.dataset.dplus), 1);
+    else if(m) debtUndo(S.hdebt.find(d => d.id === m.dataset.dminus));
+    else if(o) openDebtForm(S.hdebt.find(d => d.id === o.dataset.dopen));
+  };
   drawHesabList();
+}
+
+// ---------- مانده‌ها: owed things with a count; each "ادا کردم" is a log entry so two devices add up ----------
+const QAZA = ['صبح','ظهر','عصر','مغرب','عشا'];
+const debtDone = d => (d.log || []).reduce((s, e) => s + e.n, 0);
+const debtLeft = d => Math.max(0, d.total - debtDone(d));
+function debtSummary(){
+  const open = S.hdebt.filter(d => debtLeft(d) > 0);
+  if(!S.hdebt.length) return 'نماز و روزه‌ی قضا، کفاره، حق‌الناس…';
+  if(!open.length) return 'همه ادا شده ✓';
+  return `${faNum(open.length)} مورد مانده`;
+}
+function debtRow(d){
+  const left = debtLeft(d), done = debtDone(d), pct = d.total ? Math.min(100, done / d.total * 100) : 0, one = d.total === 1;
+  return `<div class="debt${left ? '' : ' paid'}">
+    <div class="left" data-dopen="${d.id}">${left ? `<b class="num">${faNum(left)}</b><small>${one ? 'ادا نشده' : 'مانده'}</small>` : `<b>${ic('check','style="width:20px;height:20px"')}</b><small>ادا شد</small>`}</div>
+    <div class="info" data-dopen="${d.id}"><b>${esc(d.title)}</b>
+      ${d.note && !d.group ? `<div class="muted">${esc(d.note)}</div>` : ''}
+      ${one ? '' : `<div class="muted">${faNum(done)} از ${faNum(d.total)} ادا شده</div><div class="dbar"><i style="width:${pct}%"></i></div>`}</div>
+    ${done ? `<button class="dbtn" data-dminus="${d.id}" title="برگرداندن آخرین">${ic('undo')}</button>` : ''}
+    ${left ? `<button class="dbtn plus" data-dplus="${d.id}" title="ادا کردم">${ic(one ? 'check' : 'plus')}</button>` : ''}
+  </div>`;
+}
+function debtListHtml(){
+  const list = S.hdebt.slice().sort((a,b) => (!debtLeft(a)) - (!debtLeft(b)) || a.created - b.created);
+  let html = '', shown = new Set();
+  for(const d of list){
+    if(shown.has(d.id)) continue;
+    if(d.group){
+      const g = list.filter(x => x.group === d.group); g.forEach(x => shown.add(x.id));
+      const gl = g.reduce((s, x) => s + debtLeft(x), 0), gn = g.find(x => x.note);
+      html += `<div class="dgrp">${esc(d.group)}${gl ? ` · ${faNum(gl)} نماز مانده` : ''}${gn ? ` · ${esc(gn.note)}` : ''}</div>` + g.map(debtRow).join('');
+    } else { shown.add(d.id); html += debtRow(d); }
+  }
+  return html;
+}
+function debtPay(d, n){
+  if(!d) return; n = Math.min(n, debtLeft(d)); if(n <= 0) return;
+  d.log = d.log || []; d.log.push({t:Date.now() + Math.random(), n}); save(); renderHesab();
+  if(navigator.vibrate) navigator.vibrate(40);
+  toast(debtLeft(d) ? `${faNum(debtLeft(d))} مانده` : `«${d.title}» کامل ادا شد`);
+}
+function debtUndo(d){
+  if(!d || !(d.log || []).length) return;
+  const e = d.log.pop(); markDeleted('dlog:' + d.id + ':' + e.t); save(); renderHesab(); toast('آخرین ثبت برداشته شد');
+}
+function openDebtForm(d){
+  const isNew = !d; let kind = 'qaza';
+  const kinds = [['qaza','نماز قضا'],['fast','روزه قضا'],['kaffara','کفاره'],['nas','حق‌الناس'],['other','دیگر']];
+  const draw = () => {
+    const qaza = isNew && kind === 'qaza';
+    $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet">
+      <h2>${isNew ? 'مانده‌ی تازه' : esc(d.title)}</h2>
+      ${isNew ? `<div class="dkinds">${kinds.map(([k,l]) => `<button data-dk="${k}" class="${k===kind?'on':''}">${l}</button>`).join('')}</div>` : ''}
+      ${qaza ? `<label>از هر نماز چند تا قضا داری؟</label>
+          <div class="two"><input class="in" id="dYears" inputmode="decimal" placeholder="سال"><input class="in" id="dCount" inputmode="numeric" placeholder="یا تعداد"></div>
+          <div class="hint">هر سال = ۳۶۵ نماز از هر وقت. پنج ردیف صبح، ظهر، عصر، مغرب و عشا ساخته می‌شود.</div>`
+        : `<label>عنوان</label><input class="in" id="dTitle" value="${esc(d ? d.title : (kinds.find(x => x[0]===kind) || [,''])[1])}">
+          <label>${kind === 'fast' && isNew ? 'چند روز؟' : 'تعداد'}</label><input class="in" id="dCount" inputmode="numeric" value="${d ? faNum(d.total) : (kind === 'fast' ? '' : '۱')}">
+          <div class="hint">اگر یک کار است (مثلاً پس دادن پول به کسی) ۱ بگذار.</div>`}
+      <label>توضیح (اختیاری)</label><input class="in" id="dNote" value="${esc(d ? d.note || '' : '')}" placeholder="${kind === 'nas' ? 'مثلاً مبلغ، یا از چه کسی' : ''}">
+      ${!isNew && debtLeft(d) > 1 ? `<label>ثبت چند تا با هم</label><div class="row"><input class="in" id="dMany" inputmode="numeric" placeholder="مثلاً ۱۰"><button class="btn lime" id="dManyBtn">ادا کردم</button></div>` : ''}
+      <div class="confirm-row">${isNew ? '' : `<button class="btn text" id="dDel" style="flex:0">${ic('trash')}</button>`}<button class="btn text" id="dCancel">انصراف</button><button class="btn neon" id="dSave">ذخیره</button></div>
+    </div></div>`;
+    $('#sheetBg').addEventListener('click', e => { if(e.target.id === 'sheetBg') closeSheet(); });
+    document.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { kind = b.dataset.dk; draw(); });
+    $('#dCancel').onclick = closeSheet;
+    const num = id => { const el = $(id); return el ? parseFloat(toEn(el.value).replace(/[٫,]/g, '.')) || 0 : 0; };
+    if($('#dYears')) $('#dYears').oninput = () => { const y = num('#dYears'); $('#dCount').value = y ? faNum(Math.round(y * 365)) : ''; };
+    if($('#dManyBtn')) $('#dManyBtn').onclick = () => { const n = Math.round(num('#dMany')); if(n > 0){ closeSheet(); debtPay(d, n); } };
+    if($('#dDel')) $('#dDel').onclick = () => confirmBox(`«${esc(d.title)}» پاک شود؟`, 'پاک کن', () => {
+      S.hdebt = S.hdebt.filter(x => x.id !== d.id); markDeleted(d.id); save(); });
+    $('#dSave').onclick = () => {
+      const total = Math.round(num('#dCount')), note = $('#dNote').value.trim();
+      if(total < 1) return toast('تعداد را بنویس');
+      const now = Date.now();
+      if(qaza) QAZA.forEach((w, i) => S.hdebt.push({id:uid(), group:'نماز قضا', title:'نماز ' + w, total, note, created:now + i, updated:now, log:[]}));
+      else {
+        const title = $('#dTitle').value.trim(); if(!title) return toast('عنوان را بنویس');
+        if(d) Object.assign(d, {title, total, note, updated:now});
+        else S.hdebt.push({id:uid(), title, total, note, created:now, updated:now, log:[]});
+      }
+      save(); closeSheet(); toast('ذخیره شد');
+    };
+  };
+  draw();
 }
 // earlier days, newest first, grouped by Persian month
 function drawHesabList(){
@@ -1061,7 +1184,7 @@ async function restoreBackup(file){
     const o = JSON.parse(await file.text());
     const data = o.data || o; if(!data.challenges) throw 0;
     for(const [id, url] of Object.entries(o.files || {})) await DB.put(id, await (await fetch(url)).blob());
-    data.notes = data.notes || []; data.deleted = data.deleted || {}; data.routines = data.routines || []; data.hesab = data.hesab || []; data.hrem = data.hrem || [];
+    data.notes = data.notes || []; data.deleted = data.deleted || {}; data.routines = data.routines || []; data.hesab = data.hesab || []; data.hrem = data.hrem || []; data.hdebt = data.hdebt || [];
     S = data; save(); render(); toast('بازگردانی شد');
   }catch(e){ toast('این فایل پشتیبان درست نیست'); }
 }
@@ -1163,10 +1286,17 @@ function merge(L, R){
   });
   const names = (L.colorNamesAt||0) >= (R.colorNamesAt||0) ? {colorNames:L.colorNames, colorNamesAt:L.colorNamesAt} : {colorNames:R.colorNames, colorNamesAt:R.colorNamesAt};
   const hesab = pick(L.hesab, R.hesab, 'updated'), hrem = pick(L.hrem, R.hrem, 'updated');
-  return {...R, ...L, ...names, notes, challenges, routines, hesab, hrem, deleted,
+  // debts: newest settings win; "paid" entries are combined from both sides (an undo is a deletion mark)
+  const hdebt = pick(L.hdebt, R.hdebt, 'updated').map(d => {
+    const seen = new Set(), log = [];
+    for(const x of [...(L.hdebt||[]), ...(R.hdebt||[])].filter(x => x.id === d.id)) for(const e of x.log || []){
+      const k = 'dlog:' + d.id + ':' + e.t; if(seen.has(k) || deleted[k]) continue; seen.add(k); log.push(e); }
+    return {...d, log:log.sort((a,b) => a.t - b.t)};
+  });
+  return {...R, ...L, ...names, notes, challenges, routines, hesab, hrem, hdebt, deleted,
     lastBackup:Math.max(L.lastBackup||0, R.lastBackup||0), colornoteImported:!!(L.colornoteImported || R.colornoteImported)};
 }
-const syncable = s => JSON.stringify({notes:s.notes, challenges:s.challenges, routines:s.routines||[], hesab:s.hesab||[], hrem:s.hrem||[], deleted:s.deleted, colorNames:s.colorNames||{}});
+const syncable = s => JSON.stringify({notes:s.notes, challenges:s.challenges, routines:s.routines||[], hesab:s.hesab||[], hrem:s.hrem||[], hdebt:s.hdebt||[], deleted:s.deleted, colorNames:s.colorNames||{}});
 
 async function syncNow(manual){
   if(!canSync()) return;
