@@ -1,6 +1,6 @@
 // Keeps the installed app working offline: serve the saved copy, refresh it from the network in the background.
 // Fetches use cache:'reload' so GitHub Pages' 10-minute browser cache can't hand back an old version.
-const CACHE = 'myapp-202612061425';
+const CACHE = 'myapp-202612061428';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => fetch(new Request(f, {cache:'reload'})).then(r => c.put(f, r))))));
