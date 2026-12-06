@@ -163,6 +163,14 @@ select.in{appearance:none}
 .search input{flex:1;background:none;border:0;outline:none;padding:12px 0}
 .search svg{color:var(--muted)}
 .notes{columns:2;column-gap:10px}
+.cfilter{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.cfilter::-webkit-scrollbar{display:none}
+.cfilter button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--s1);border-radius:999px;
+  padding:5px 11px 5px 9px;cursor:pointer;color:var(--muted);font-size:12px}
+.cfilter button i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.cfilter button.on{border-color:var(--c, var(--neon));color:var(--text);box-shadow:0 0 12px color-mix(in srgb, var(--c, var(--neon)) 35%, transparent);
+  background:color-mix(in srgb, var(--c, var(--neon)) 12%, var(--s1))}
+.cfilter button.all{padding:5px 13px}
 .note{--c:#ffe14d;break-inside:avoid;margin-bottom:10px;border-radius:20px;padding:14px;cursor:pointer;overflow:hidden;
   background:linear-gradient(160deg, color-mix(in srgb, var(--c) 13%, var(--s1)), var(--s1) 70%);
   border:1px solid color-mix(in srgb, var(--c) 28%, transparent)}
@@ -180,7 +188,9 @@ select.in{appearance:none}
 .item .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--dim);display:grid;place-items:center;flex:none}
 .item.done .box{border-color:var(--lime);background:var(--lime);box-shadow:0 0 10px rgba(157,255,58,.5)}
 .item.done .box svg{color:var(--onlime);width:14px;height:14px;stroke-width:2.4}
-.item.done span{text-decoration:line-through;color:var(--muted)}
+.item-in{flex:1;background:none;border:0;outline:none;resize:none;padding:2px 0;line-height:1.7;overflow:hidden;font-size:15px}
+.item-in:focus{border-bottom:1px solid var(--neon)}
+.item.done .item-in{text-decoration:line-through;color:var(--muted)}
 .item .x{color:var(--dim);padding:0 4px}
 .tools{display:flex;gap:8px;margin-top:12px}
 .tools .btn{padding:9px 14px;font-size:13px}
@@ -291,6 +301,9 @@ function seed(){
 
 // ColorNote colour numbers (1–9), shown as neon tints
 const NOTE_COLORS = {1:'#ff4d6d',2:'#ff9b3d',3:'#ffe14d',4:'#4dff91',5:'#36c9ff',6:'#b26bff',7:'#8b90a0',8:'#c9ccd6',9:'#ffffff'};
+const COLOR_LABEL = {1:'قرمز',2:'نارنجی',3:'زرد',4:'سبز',5:'آبی',6:'بنفش',7:'خاکستری تیره',8:'خاکستری',9:'سفید'};
+// the user's own topic for each colour (e.g. orange = «کارها»), synced between devices
+const colorName = k => ((S.colorNames || {})[k] || '').trim();
 
 // ---------- photo / voice storage (IndexedDB; too big for localStorage) ----------
 const DB = (() => {
@@ -489,7 +502,7 @@ function renderDetail(c){
 }
 
 // ---------- notes ----------
-let noteQuery = '', noteArchive = false;
+let noteQuery = '', noteArchive = false, noteColor = 0; // 0 = all colours
 
 // ColorNote notes baked into this file by _tools\build.ps1; merged in once
 function importBaked(){
@@ -514,15 +527,27 @@ function renderNotes(){
   setHeader('یادداشت‌ها', `${faNum(S.notes.length - nArch)} یادداشت`);
   main.innerHTML = `<div class="search">${ic('search')}<input id="noteSearch" placeholder="جستجو" value="${esc(noteQuery)}"></div>
     ${nArch ? `<div class="seg"><button data-arch="0" class="${!noteArchive?'on':''}">همه</button><button data-arch="1" class="${noteArchive?'on':''}">بایگانی <span class="muted">${faNum(nArch)}</span></button></div>` : ''}
+    <div class="cfilter" id="colorFilter"></div>
     <div id="noteGrid"></div>`;
   $('#noteSearch').addEventListener('input', e => { noteQuery = e.target.value; drawNoteGrid(); });
+  $('#colorFilter').onclick = e => { const b = e.target.closest('[data-cf]'); if(!b) return;
+    const c = +b.dataset.cf; noteColor = noteColor === c ? 0 : c; drawNoteGrid(); };
   main.querySelectorAll('[data-arch]').forEach(b => b.onclick = () => { noteArchive = b.dataset.arch === '1'; renderNotes(); });
   drawNoteGrid();
 }
 function drawNoteGrid(){
   const q = noteQuery.trim();
   // while searching, look in both the notes and the archive
-  const list = S.notes.filter(n => q ? (n.title + '\n' + n.body).includes(q) : !!n.archived === noteArchive).sort((a,b) => b.updated - a.updated);
+  const pool = S.notes.filter(n => q ? (n.title + '\n' + n.body).includes(q) : !!n.archived === noteArchive);
+  // colour chips: only colours that have notes in the current view, with their counts
+  const counts = {}; pool.forEach(n => counts[n.color||3] = (counts[n.color||3]||0) + 1);
+  if(noteColor && !counts[noteColor]) noteColor = 0;
+  const cf = $('#colorFilter');
+  if(cf) cf.innerHTML = Object.keys(counts).length > 1 ? `<button data-cf="0" class="all ${!noteColor?'on':''}">همه</button>` +
+    Object.keys(NOTE_COLORS).filter(k => counts[k]).map(k =>
+      `<button data-cf="${k}" class="${+k===noteColor?'on':''}" style="--c:${NOTE_COLORS[k]}"><i></i>${colorName(k) ? esc(colorName(k)) + ' ' : ''}<span class="muted" style="font-size:11px">${faNum(counts[k])}</span></button>`).join('')
+    + `<button data-cnames="1" class="all" title="اسم رنگ‌ها">${ic('edit','style="width:14px;height:14px;pointer-events:none"')}</button>` : '';
+  const list = pool.filter(n => !noteColor || (n.color||3) === noteColor).sort((a,b) => b.updated - a.updated);
   const grid = $('#noteGrid');
   if(!S.notes.length){ grid.innerHTML = `<div class="empty">${ic('note')}<div>یادداشتی نداری</div></div>`; return; }
   if(!list.length){ grid.innerHTML = `<div class="empty">${ic('search')}<div>چیزی پیدا نشد</div></div>`; return; }
@@ -539,6 +564,23 @@ function drawNoteGrid(){
     </div>`;
   }).join('') + `</div>`;
   fillFiles(grid);
+}
+// name each colour's topic, like ColorNote's colour labels
+function openColorNames(){
+  $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet">
+    <h2>موضوع هر رنگ</h2>
+    <div class="muted">برای هر رنگ بنویس مخصوص چه یادداشت‌هایی است. روی فیلتر و در یادداشت دیده می‌شود.</div>
+    ${Object.entries(NOTE_COLORS).map(([k,v]) => `<div class="row" style="margin-top:10px">
+      <span style="width:22px;height:22px;border-radius:50%;background:${v};box-shadow:0 0 8px ${v};flex:none"></span>
+      <input class="in" data-cname="${k}" value="${esc(colorName(k))}" placeholder="${COLOR_LABEL[k]}"></div>`).join('')}
+    <div class="confirm-row"><button class="btn text" id="cnCancel">انصراف</button><button class="btn neon" id="cnSave">ذخیره</button></div>
+  </div></div>`;
+  $('#sheetBg').addEventListener('click', e => { if(e.target.id === 'sheetBg') closeSheet(); });
+  $('#cnCancel').onclick = closeSheet;
+  $('#cnSave').onclick = () => {
+    const names = {}; document.querySelectorAll('[data-cname]').forEach(i => { if(i.value.trim()) names[i.dataset.cname] = i.value.trim(); });
+    S.colorNames = names; S.colorNamesAt = Date.now(); save(); closeSheet(); toast('ذخیره شد');
+  };
 }
 function fillFiles(root){
   root.querySelectorAll('img[data-file]').forEach(async el => { el.src = await fileURL(el.dataset.file); });
@@ -557,7 +599,7 @@ function openNote(n){
       <input class="in bare" id="nTitle" placeholder="عنوان" value="${esc(d.title)}" style="font-weight:700;font-size:20px">
       ${isList(d)
         ? `<div>${items.map((it,i) =>
-            `<div class="item ${it.done?'done':''}" data-item="${i}"><div class="box">${it.done?ic('check'):''}</div><span style="flex:1">${esc(it.text)}</span><span class="x" data-del="${i}">${ic('x','style="width:16px;height:16px;pointer-events:none"')}</span></div>`).join('')}
+            `<div class="item ${it.done?'done':''}"><div class="box" data-item="${i}">${it.done?ic('check','style="pointer-events:none"'):''}</div><textarea class="item-in" data-edit="${i}" rows="1">${esc(it.text)}</textarea><span class="x" data-del="${i}">${ic('x','style="width:16px;height:16px;pointer-events:none"')}</span></div>`).join('')}
            <div class="row" style="margin-top:10px"><input class="in" id="nNew" placeholder="مورد تازه"><button class="btn neon" id="nAdd" style="padding:12px">${ic('plus')}</button></div></div>`
         : `<textarea class="in bare" id="nBody" rows="9" placeholder="بنویس..." style="resize:none;line-height:1.9">${esc(d.body)}</textarea>`}
       ${imgs.length ? `<div class="atts">${imgs.map(a => `<div class="att-img"><img data-file="${a.id}" data-view="${a.id}" alt=""><button class="att-x" data-rm="${a.id}">${ic('x','style="pointer-events:none"')}</button></div>`).join('')}</div>` : ''}
@@ -570,17 +612,31 @@ function openNote(n){
         <button class="btn" data-type="${isList(d)?'text':'list'}">${ic(isList(d)?'text':'list')}</button>
       </div>
       <div class="colors">${Object.entries(NOTE_COLORS).map(([k,v]) =>
-        `<button data-color="${k}" class="${+k===+d.color?'on':''}" style="--c:${v}"></button>`).join('')}</div>
+        `<button data-color="${k}" class="${+k===+d.color?'on':''}" style="--c:${v}" title="${esc(colorName(k) || COLOR_LABEL[k])}"></button>`).join('')}</div>
+      ${colorName(d.color) ? `<div class="hint" style="color:${NOTE_COLORS[d.color]}">${esc(colorName(d.color))}</div>` : ''}
       <div class="confirm-row">${isNew ? '' : `<button class="btn text" id="nDel" style="flex:0">${ic('trash')}</button><button class="btn text" id="nArch" style="flex:0">${ic(d.archived?'unarchive':'archive')}</button>`}<button class="btn neon" id="nSave">ذخیره</button></div>
     </div></div>`;
     fillFiles($('#sheet'));
-    const sync = () => { d.title = $('#nTitle').value; if($('#nBody')) d.body = $('#nBody').value; };
+    // checklist rows are editable text boxes: read their text back (an emptied row is dropped)
+    const sync = () => {
+      d.title = $('#nTitle').value; if($('#nBody')) d.body = $('#nBody').value;
+      const eds = document.querySelectorAll('[data-edit]');
+      if(eds.length){ const it = listItems(d.body); eds.forEach(e => { if(it[+e.dataset.edit]) it[+e.dataset.edit].text = e.value.replace(/\n/g,' ').trim(); });
+        d.body = listBody(it.filter(x => x.text)); }
+    };
+    // grow each checklist row to fit its text; Enter finishes editing
+    document.querySelectorAll('[data-edit]').forEach(e => {
+      const fit = () => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px'; }; fit();
+      e.addEventListener('input', fit);
+      e.addEventListener('keydown', ev => { if(ev.key === 'Enter'){ ev.preventDefault(); e.blur(); } });
+    });
     $('#sheetBg').onclick = async e => {
       const t = e.target;
       if(t.id === 'sheetBg'){ sync(); return finish(); }
       if(t.dataset.color){ sync(); d.color = +t.dataset.color; return draw(); }
       if(t.closest('[data-type]')){ sync(); d.type = t.closest('[data-type]').dataset.type; return draw(); }
       if(t.dataset.del){ sync(); const it = listItems(d.body); it.splice(+t.dataset.del,1); d.body = listBody(it); return draw(); }
+      if(t.dataset.edit) return; // typing in a row
       if(t.dataset.rm){ sync(); removed.push(t.dataset.rm); d.att = d.att.filter(a => a.id !== t.dataset.rm); stopAudio(); return draw(); }
       if(t.dataset.view){ const v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = `<img src="${await fileURL(t.dataset.view)}">`; v.onclick = () => v.remove(); document.body.appendChild(v); return; }
       if(t.dataset.play) return togglePlay(t.dataset.play, t);
@@ -686,6 +742,10 @@ function renderMore(){
   setHeader('بیشتر', '');
   const last = S.lastBackup, th = localStorage.getItem('myapp.theme') || 'dark';
   main.innerHTML = `
+    <div class="card" style="padding:4px 18px">
+      <div class="set-row" data-cnames="1"><div class="ico">${ic('note')}</div><div class="grow"><b style="font-weight:500">موضوع رنگ‌ها</b>
+        <div class="muted">${Object.keys(NOTE_COLORS).filter(k => colorName(k)).map(k => `<span style="color:${NOTE_COLORS[k]}">●</span> ${esc(colorName(k))}`).join('  ') || 'برای هر رنگ یک موضوع بنویس'}</div></div></div>
+    </div>
     <div class="card" style="padding:14px 18px">
       <div class="muted" style="margin-bottom:8px">ظاهر</div>
       <div class="theme-pick">${[['dark','تاریک'],['light','روشن'],['auto','خودکار']].map(([k,l]) =>
@@ -762,10 +822,11 @@ function merge(L, R){
     for(const h of all){ const k = 'hit:' + c.id + ':' + h.pid + ':' + h.t; if(seen.has(k) || deleted[k]) continue; seen.add(k); hits.push(h); }
     return {...c, hits:hits.sort((a,b) => a.t - b.t)};
   });
-  return {...R, ...L, notes, challenges, deleted,
+  const names = (L.colorNamesAt||0) >= (R.colorNamesAt||0) ? {colorNames:L.colorNames, colorNamesAt:L.colorNamesAt} : {colorNames:R.colorNames, colorNamesAt:R.colorNamesAt};
+  return {...R, ...L, ...names, notes, challenges, deleted,
     lastBackup:Math.max(L.lastBackup||0, R.lastBackup||0), colornoteImported:!!(L.colornoteImported || R.colornoteImported)};
 }
-const syncable = s => JSON.stringify({notes:s.notes, challenges:s.challenges, deleted:s.deleted});
+const syncable = s => JSON.stringify({notes:s.notes, challenges:s.challenges, deleted:s.deleted, colorNames:s.colorNames||{}});
 
 async function syncNow(manual){
   if(!canSync()) return;
@@ -949,8 +1010,9 @@ async function share(c){
 // ---------- events ----------
 document.addEventListener('click', e => {
   if(e.target.closest('#sheet')) return;
-  const t = e.target.closest('[data-open],[data-note],[data-hit],[data-undo],[data-tab],[data-goto],[data-theme-set],#delBtn,#exportBtn,#importBtn,#syncNowBtn,#syncBtn');
+  const t = e.target.closest('[data-open],[data-note],[data-hit],[data-undo],[data-tab],[data-goto],[data-theme-set],[data-cnames],#delBtn,#exportBtn,#importBtn,#syncNowBtn,#syncBtn');
   if(!t) return;
+  if(t.dataset.cnames){ openColorNames(); return; }
   if(t.dataset.themeSet){ localStorage.setItem('myapp.theme', t.dataset.themeSet); applyTheme(); render(); return; }
   if(t.id === 'syncNowBtn'){ syncNow(true); return; }
   if(t.id === 'syncBtn'){ openSyncForm(); return; }
