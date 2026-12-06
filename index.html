@@ -228,6 +228,43 @@ select.in{appearance:none}
 .theme-pick{display:flex;gap:6px;background:var(--s2);border-radius:14px;padding:4px}
 .theme-pick button{flex:1;border:0;background:none;padding:9px;border-radius:11px;cursor:pointer;color:var(--muted)}
 .theme-pick button.on{background:var(--s1);color:var(--neon);box-shadow:var(--glow);border:1px solid var(--neon)}
+/* routines (repeating plans ticked by hand) */
+.sec{font-size:13px;color:var(--muted);margin:4px 6px 10px}
+.rtick{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--dim);background:none;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--onlime);transition:.2s}
+.rtick svg{width:24px;height:24px;stroke-width:2.4;pointer-events:none}
+.rtick.on{background:var(--lime);border-color:var(--lime);box-shadow:0 0 16px rgba(157,255,58,.55)}
+.rtick:disabled{opacity:.3}
+.card.rdone{border-color:color-mix(in srgb, var(--lime) 40%, transparent)}
+.mini{display:flex;gap:5px;margin-top:7px}
+.mini i{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.mini i.ok{background:var(--lime);box-shadow:0 0 6px rgba(157,255,58,.6)}
+.mini i.miss{background:color-mix(in srgb, var(--red) 55%, transparent)}
+.mini i.now{outline:1.5px solid var(--neon);outline-offset:1.5px}
+.dot.miss{color:var(--red);border-color:color-mix(in srgb, var(--red) 50%, transparent)}
+.wd{display:flex;gap:6px;flex-wrap:wrap}
+.wd button{border:1px solid var(--line2);background:var(--s2);border-radius:12px;padding:7px 10px;cursor:pointer;color:var(--muted);font-size:13px}
+.wd button.on{border-color:var(--neon);color:var(--neon);box-shadow:var(--glow)}
+.btn.lime{border-color:var(--lime);color:var(--lime);box-shadow:0 0 16px rgba(157,255,58,.3), inset 0 0 14px rgba(157,255,58,.12)}
+/* حساب آخرت */
+.verse{text-align:center;padding:16px;border-radius:24px;margin-bottom:12px;border:1px solid color-mix(in srgb, var(--lime) 35%, transparent);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--lime) 11%, var(--s1)), var(--s1));box-shadow:0 0 18px color-mix(in srgb, var(--lime) 8%, transparent)}
+.verse p{margin:0;font-size:17px;line-height:2.1;font-weight:500}
+.verse small{color:var(--muted);font-size:11px}
+.hsec{border-right:3px solid var(--c);padding:0 12px 0 0;margin-top:16px}
+.hsec b{color:var(--c);font-size:13px;font-weight:600;display:block}
+.hsec .hint{margin:0 0 2px}
+.hsec textarea{width:100%;background:transparent;border:0;outline:none;resize:none;padding:4px 0;line-height:1.9;min-height:2.2em}
+.hchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.hchips span{font-size:11px;padding:1px 9px;border-radius:999px;border:1px solid color-mix(in srgb, var(--c) 55%, transparent);color:var(--c)}
+.hday{display:flex;gap:14px;align-items:flex-start;cursor:pointer}
+.hday .dn{width:42px;text-align:center;flex:none}
+.hday .dn b{display:block;font-size:21px;font-weight:600;line-height:1.3}
+.hday .dn small{color:var(--muted);font-size:11px}
+.hday .pv{font-size:13px;color:var(--nb);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.mon{font-size:13px;color:var(--muted);margin:18px 6px 8px}
+.rem{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;white-space:pre-line}
+.rem:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);margin-top:10px;flex:none}
+.rem .x{margin-inline-start:auto;color:var(--dim);cursor:pointer}
 .set-row .ico{width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--neon)}
 </style>
 </head>
@@ -242,6 +279,7 @@ select.in{appearance:none}
 <button class="fab" id="fab"></button>
 <nav id="nav">
   <button class="on" data-tab="challenges"></button>
+  <button data-tab="hesab"></button>
   <button data-tab="notes"></button>
   <button data-tab="more"></button>
 </nav>
@@ -285,14 +323,16 @@ const P = {
   bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
   sync:'<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  scale:'<path d="M12 3v18M7 21h10M5 7h14M12 5l-7 2M12 5l7 2M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
   hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8M8 13l-1.5-2a1.6 1.6 0 0 0-2.6 1.8L8 19a5 5 0 0 0 4 2h1a5 5 0 0 0 5-5v-3"/>'
 };
 const ic = (n, extra='') => `<svg class="ic" viewBox="0 0 24 24" ${extra}>${P[n]}</svg>`;
 
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.challenges){ s.notes = s.notes || []; s.deleted = s.deleted || {}; return s; } }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.challenges){ s.notes = s.notes || []; s.deleted = s.deleted || {}; s.routines = s.routines || [];
+    s.hesab = s.hesab || []; s.hrem = s.hrem || []; return s; } }catch(e){}
   // the online (synced) copy starts empty so two devices don't each add the sample challenge
-  return SEED ? seed() : {challenges:[], notes:[], deleted:{}};
+  return SEED ? seed() : {challenges:[], notes:[], routines:[], hesab:[], hrem:[], deleted:{}};
 }
 // every change is saved on the device, then sent online a few seconds later
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); if(typeof scheduleSync === 'function') scheduleSync(); }
@@ -308,7 +348,7 @@ function seed(){
     id:uid(), title:'دست نزدن به صورت', days:5, start:d.getTime(),
     fine:500000, reward:'یه پیتزا', note:'',
     people:[{id:uid(), name:'من'}], hits:[], updated:Date.now()
-  }], notes:[], deleted:{}};
+  }], notes:[], routines:[], hesab:[], hrem:[], deleted:{}};
 }
 
 // ColorNote colour numbers (1–9), shown as neon tints
@@ -407,6 +447,127 @@ function ring(size, sw, pct, color, inner, id){
 const ringColor = c => { const st = status(c); return st === 'wait' ? 'var(--amber)' : st === 'run' ? 'var(--neon)' :
   c.people.some(p => !hitsOf(c,p.id).length) ? 'var(--lime)' : 'var(--red)'; };
 
+// ---------- routines: plans repeated every day / on some weekdays / every N days, ticked by hand ----------
+// days are counted from Saturday 1 Jan 2000, so dayNum % 7 = 0 is شنبه
+const WD = ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const dayNum = t => { const d = new Date(t); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2000,0,1)) / DAY); };
+const dayStart = n => new Date(2000, 0, 1 + n).getTime();
+const scheduled = (r, n) => r.mode !== 'days' || r.days.includes(n % 7);
+const periodKey = (r, n) => r.mode === 'every' ? r.base + Math.floor((n - r.base) / r.every) * r.every : n;
+const isDoneR = (r, k) => !!(r.done && r.done[k]);
+// newest first: the current period, then earlier ones back to the day the plan was made
+function periods(r, max){
+  const out = [], t = dayNum(Date.now());
+  if(r.mode === 'every'){ for(let k = periodKey(r, t); out.length < max && k >= r.base; k -= r.every) out.push(k); }
+  else for(let d = t; out.length < max && d >= r.base; d--) if(scheduled(r, d)) out.push(d);
+  return out;
+}
+const curKey = r => { const t = dayNum(Date.now()); return scheduled(r, t) ? periodKey(r, t) : null; };
+function streak(r){
+  const ps = periods(r, 3000), cur = curKey(r); let s = 0;
+  for(let i = 0; i < ps.length; i++){ if(isDoneR(r, ps[i])) s++; else if(i === 0 && ps[i] === cur) continue; else break; }
+  return s;
+}
+function bestStreak(r){ let b = 0, s = 0; periods(r, 3000).reverse().forEach(k => { s = isDoneR(r, k) ? s + 1 : 0; b = Math.max(b, s); }); return b; }
+function freqText(r){
+  if(r.mode === 'every') return r.every === 7 ? 'هر هفته' : `هر ${faNum(r.every)} روز یک بار`;
+  if(r.mode === 'days' && r.days.length < 7) return r.days.slice().sort().map(i => WD[i]).join('، ');
+  return 'هر روز';
+}
+const unitWord = r => r.mode === 'every' ? 'نوبت' : 'روز';
+function nextDayText(r){ const t = dayNum(Date.now()); for(let d = t + 1; d < t + 8; d++) if(scheduled(r, d)) return WD[d % 7]; return ''; }
+function toggleRoutine(r){
+  const k = curKey(r); if(k === null) return;
+  r.done = r.done || {};
+  if(r.done[k]){ delete r.done[k]; markDeleted(`rdone:${r.id}:${k}`); }
+  else { r.done[k] = Date.now(); if(navigator.vibrate) navigator.vibrate(40); }
+  save(); render();
+}
+// a period's label: day of month (for «every N days» the first day of that period)
+const periodLabel = k => faD(jDate(dayStart(k), {day:'numeric'}));
+function routineCard(r){
+  const k = curKey(r), done = k !== null && isDoneR(r, k), s = streak(r);
+  const last = periods(r, 7).reverse();
+  const mini = last.map(p => `<i class="${isDoneR(r,p) ? 'ok' : p === k ? 'now' : 'miss'}"></i>`).join('');
+  const sub = k === null ? `امروز روزش نیست · بعدی ${nextDayText(r)}` : `${esc(freqText(r))}${s ? ` · ${faNum(s)} ${unitWord(r)} پشت سر هم` : ''}`;
+  return `<div class="card row ${done ? 'rdone' : ''}" data-routine="${r.id}" style="cursor:pointer">
+    <button class="rtick ${done ? 'on' : ''}" data-rtick="${r.id}" ${k === null ? 'disabled' : ''}>${done ? ic('check') : ''}</button>
+    <div class="grow"><p class="title">${esc(r.title)}</p><div class="muted">${sub}</div><div class="mini">${mini}</div></div>
+  </div>`;
+}
+function renderRoutine(r){
+  setHeader(r.title, freqText(r));
+  const k = curKey(r), done = k !== null && isDoneR(r, k), s = streak(r);
+  const recent = periods(r, 30), rate = recent.length ? Math.round(recent.filter(p => isDoneR(r, p)).length / recent.length * 100) : 0;
+  const total = Object.keys(r.done || {}).length;
+  const dots = periods(r, 28).reverse().map(p => `<div class="dot ${isDoneR(r,p) ? 'clean' : p === k ? 'today' : 'miss'}">${periodLabel(p)}</div>`).join('');
+  main.innerHTML = `
+    <div class="center big-ring">${ring(220, 3.2, rate, done ? 'var(--lime)' : 'var(--neon)',
+      `<div><div class="lbl">پشت سر هم</div><div class="cd num">${faNum(s)}</div><div class="sub">${unitWord(r)}</div></div>`)}</div>
+    ${k === null ? `<div class="card muted center">امروز روز این برنامه نیست · بعدی ${nextDayText(r)}</div>`
+      : `<button class="btn ${done ? 'lime' : 'neon'} block" data-rtick="${r.id}" style="margin-bottom:12px">${done ? ic('check','style="pointer-events:none"') + ' انجام شد' : 'امروز انجام دادم'}</button>`}
+    <div class="card"><div class="muted">${faNum(Math.min(28, periods(r,28).length))} ${unitWord(r)} اخیر</div><div class="dots">${dots}</div></div>
+    <div class="card kv">
+      <div><span>تکرار</span><b>${esc(freqText(r))}</b></div>
+      <div><span>دفعات انجام</span><b>${faNum(total)}</b></div>
+      <div><span>درصد ۳۰ ${unitWord(r)} اخیر</span><b>${faNum(rate)}٪</b></div>
+      <div><span>بیشترین رکورد</span><b>${faNum(bestStreak(r))} ${unitWord(r)}</b></div>
+      <div><span>شروع</span><b>${weekday(dayStart(r.base))} ${dayMonth(dayStart(r.base))}</b></div>
+    </div>
+    ${r.note ? `<div class="card muted">${esc(r.note).replace(/\n/g,'<br>')}</div>` : ''}
+    <button class="btn text block" id="rDelBtn">${ic('trash')} حذف این برنامه</button>`;
+}
+function openRoutineForm(r){
+  const isNew = !r;
+  const f = isNew ? {title:'', mode:'daily', days:[0,1,2,3,4,5,6], every:2, note:''} : {...r, days:[...(r.days || [0,1,2,3,4,5,6])], every:r.every || 2};
+  const draw = () => {
+    const again = $('#rTitle') ? 'animation:none' : ''; // redraw: don't replay the opening animation
+    $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg" style="${again}"><div class="sheet" style="${again}">
+      <h2>${isNew ? 'برنامه‌ی تازه' : 'ویرایش برنامه'}</h2>
+      <label>چه کاری؟</label><input class="in" id="rTitle" value="${esc(f.title)}" placeholder="مثلاً ۵۰ آیه قرآن">
+      <label>تکرار</label>
+      <div class="theme-pick">${[['daily','هر روز'],['days','روزهای خاص'],['every','هر چند روز']].map(([m,l]) =>
+        `<button data-mode="${m}" class="${f.mode===m?'on':''}">${l}</button>`).join('')}</div>
+      ${f.mode === 'days' ? `<div class="wd" style="margin-top:10px">${WD.map((w,i) => `<button data-wd="${i}" class="${f.days.includes(i)?'on':''}">${w}</button>`).join('')}</div>` : ''}
+      ${f.mode === 'every' ? `<div class="row" style="margin-top:10px"><span class="muted">هر</span><input class="in" id="rEvery" inputmode="numeric" value="${faNum(f.every)}" style="width:80px;text-align:center"><span class="muted">روز یک بار (۷ = هر هفته)</span></div>` : ''}
+      <label>توضیح (اختیاری)</label><textarea class="in" id="rNote" rows="2">${esc(f.note || '')}</textarea>
+      <div class="confirm-row"><button class="btn text" id="rCancel">انصراف</button><button class="btn neon" id="rSave">ذخیره</button></div>
+    </div></div>`;
+    const keep = () => { f.title = $('#rTitle').value; f.note = $('#rNote').value; if($('#rEvery')) f.every = onlyNum($('#rEvery').value); };
+    $('#sheetBg').onclick = e => {
+      const t = e.target;
+      if(t.id === 'sheetBg') return closeSheet();
+      if(t.dataset.mode){ keep(); f.mode = t.dataset.mode; return draw(); }
+      if(t.dataset.wd){ keep(); const i = +t.dataset.wd; f.days = f.days.includes(i) ? f.days.filter(x => x !== i) : [...f.days, i]; return draw(); }
+    };
+    $('#rCancel').onclick = closeSheet;
+    $('#rSave').onclick = () => {
+      keep(); const title = f.title.trim();
+      if(!title) return toast('اسم برنامه را بنویس');
+      if(f.mode === 'days' && !f.days.length) return toast('حداقل یک روز را انتخاب کن');
+      if(f.mode === 'every' && (f.every < 2 || f.every > 365)) return toast('عدد باید بین ۲ تا ۳۶۵ باشد');
+      const data = {title, mode:f.mode, days:f.mode === 'days' ? f.days.sort() : [0,1,2,3,4,5,6], every:f.mode === 'every' ? f.every : 1, note:f.note.trim(), updated:Date.now()};
+      if(isNew){ S.routines.push({id:uid(), base:dayNum(Date.now()), done:{}, created:Date.now(), ...data}); view.routine = null; }
+      else Object.assign(r, data);
+      save(); closeSheet(); toast('ذخیره شد');
+    };
+  };
+  draw();
+}
+// the + button on the challenges tab: a repeating plan or a challenge
+function openNewChooser(){
+  $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet">
+    <h2>چه چیزی اضافه شود؟</h2>
+    <div class="set-row" id="newRoutine"><div class="ico">${ic('sync')}</div><div class="grow"><b style="font-weight:500">برنامه‌ی تکراری</b>
+      <div class="muted">هر روز یا هر چند وقت، خودت تیک می‌زنی</div></div></div>
+    <div class="set-row" id="newChallenge"><div class="ico">${ic('trophy')}</div><div class="grow"><b style="font-weight:500">چالش</b>
+      <div class="muted">چند روزه، با جریمه و جایزه</div></div></div>
+  </div></div>`;
+  $('#sheetBg').addEventListener('click', e => { if(e.target.id === 'sheetBg') closeSheet(); });
+  $('#newRoutine').onclick = () => openRoutineForm(null);
+  $('#newChallenge').onclick = () => openForm(null);
+}
+
 // ---------- rendering ----------
 const $ = s => document.querySelector(s);
 const main = $('#main');
@@ -415,14 +576,20 @@ function setHeader(title, sub){ $('#hTitle').textContent = title; $('#hSub').tex
 const today = () => `${weekday(Date.now())} ${dayMonth(Date.now())}`;
 
 function render(){
-  const inDetail = view.tab === 'challenges' && view.open;
+  const inDetail = view.tab === 'challenges' && (view.open || view.routine);
   $('#backBtn').style.display = inDetail ? '' : 'none';
-  $('#shareBtn').style.display = inDetail ? '' : 'none';
+  $('#shareBtn').style.display = inDetail && view.open ? '' : 'none';
   $('#editBtn').style.display = inDetail ? '' : 'none';
-  $('#fab').style.display = (view.tab === 'challenges' && !inDetail) || view.tab === 'notes' ? '' : 'none';
+  $('#fab').style.display = (view.tab === 'challenges' && !inDetail) || view.tab === 'notes' || view.tab === 'hesab' ? '' : 'none';
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === view.tab));
   if(view.tab === 'more') return renderMore();
+  if(view.tab === 'hesab') return renderHesab();
   if(view.tab === 'notes') return renderNotes();
+  if(inDetail && view.routine){
+    const r = S.routines.find(x => x.id === view.routine);
+    if(!r){ view.routine = null; return render(); }
+    return renderRoutine(r);
+  }
   if(inDetail){
     const c = S.challenges.find(x => x.id === view.open);
     if(!c){ view.open = null; return render(); }
@@ -441,13 +608,18 @@ function backupBanner(){
 
 function renderList(){
   setHeader('چالش‌ها', today());
-  if(!S.challenges.length){
-    main.innerHTML = backupBanner() + `<div class="empty">${ic('trophy')}<div>هنوز چالشی نداری</div></div>`;
+  if(!S.challenges.length && !S.routines.length){
+    main.innerHTML = backupBanner() + `<div class="empty">${ic('trophy')}<div>هنوز برنامه یا چالشی نداری<br><span class="muted">با دکمه‌ی + اضافه کن</span></div></div>`;
     return;
   }
   const order = {run:0, wait:1, done:2};
   const list = [...S.challenges].sort((a,b) => order[status(a)]-order[status(b)] || a.start-b.start);
-  main.innerHTML = backupBanner() + list.map(c => {
+  // today's plans first (not done before done), then the challenges
+  const rs = [...S.routines].sort((a,b) => (curKey(a) === null) - (curKey(b) === null) || isDoneR(a, curKey(a)) - isDoneR(b, curKey(b)) || a.created - b.created);
+  const both = rs.length && list.length;
+  main.innerHTML = backupBanner()
+    + (rs.length ? (both ? '<div class="sec">برنامه‌ها</div>' : '') + rs.map(routineCard).join('') : '')
+    + (both ? '<div class="sec" style="margin-top:18px">چالش‌ها</div>' : '') + list.map(c => {
     const st = status(c), now = Date.now();
     const pct = st === 'wait' ? 0 : progress(c);
     const inner = st === 'run' ? `<span class="num" style="font-size:12px">${faNum(Math.floor(pct))}٪</span>`
@@ -511,6 +683,93 @@ function renderDetail(c){
     ${c.note ? `<div class="card muted">${esc(c.note).replace(/\n/g,'<br>')}</div>` : ''}
     ${people}
     <button class="btn text block" id="delBtn">${ic('trash')} حذف این چالش</button>`;
+}
+
+// ---------- حساب آخرت: a nightly self-reckoning, one page per day ----------
+const HS = [
+  {k:'desc',  t:'توضیحات',  c:'var(--neon)',  h:'امروز چطور گذشت؟'},
+  {k:'nas',   t:'حق‌الناس', c:'var(--amber)', h:'حقی از کسی گردنم ماند؟ دلی شکستم؟ قولی دادم؟'},
+  {k:'allah', t:'حق‌الله',  c:'var(--lime)',  h:'نماز، قرآن، ذکر، گناه و توبه'},
+  {k:'nafs',  t:'حق‌النفس', c:'var(--pink)',  h:'خواب، ورزش، سلامتی، با خودم چه کردم'}
+];
+let hesabQuery = '';
+const hesabOf = dn => S.hesab.find(h => h.day === dn);
+const hFilled = h => HS.filter(s => (h[s.k] || '').trim());
+function hesabStreak(){
+  const t = dayNum(Date.now()); let d = hesabOf(t) ? t : t - 1, s = 0;
+  while(hesabOf(d)){ s++; d--; }
+  return s;
+}
+function hesabCard(h, big){
+  const f = hFilled(h), pv = f.length ? h[f[0].k].trim() : '';
+  return `<div class="card hday" data-hday="${h.day}">
+    <div class="dn"><b class="num">${faD(jDate(dayStart(h.day),{day:'numeric'}))}</b><small>${weekday(dayStart(h.day))}</small></div>
+    <div class="grow">${big ? `<div class="muted" style="margin-bottom:2px">${big}</div>` : ''}<div class="pv">${esc(pv)}</div>
+      <div class="hchips">${f.map(s => `<span style="--c:${s.c}">${s.t}</span>`).join('')}</div></div>
+  </div>`;
+}
+function renderHesab(){
+  const t = dayNum(Date.now()), td = hesabOf(t), yd = hesabOf(t - 1), st = hesabStreak();
+  setHeader('حساب آخرت', st ? `${faNum(st)} شب پشت سر هم حساب کشیدی` : today());
+  main.innerHTML = `
+    <div class="verse"><p>اقْتَرَبَ لِلنَّاسِ حِسَابُهُمْ وَهُمْ فِي غَفْلَةٍ مُعْرِضُونَ</p><small>انبیاء · ۱</small></div>
+    ${td ? hesabCard(td, 'امروز') : `<div class="card row" data-hday="${t}" style="cursor:pointer;border-color:color-mix(in srgb, var(--neon) 45%, transparent)">
+        <div class="avatar">${ic('scale','style="width:18px;height:18px"')}</div>
+        <div class="grow"><b style="font-weight:600">حساب امروز</b><div class="muted">هنوز ننوشتی · بزن تا بنویسی</div></div></div>`}
+    ${!yd ? `<div class="muted" data-hday="${t-1}" style="cursor:pointer;margin:-4px 8px 12px">دیروز را ننوشتی؟ <span style="color:var(--neon)">بنویس ←</span></div>` : ''}
+    <div class="card" style="padding:12px 18px">
+      <div class="muted">یادآوری‌های مهم</div>
+      <div id="remList">${S.hrem.slice().sort((a,b) => a.created - b.created).map(r =>
+        `<div class="rem"><span class="grow">${esc(r.text)}</span><span class="x" data-rdel="${r.id}">${ic('x','style="width:15px;height:15px;pointer-events:none"')}</span></div>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><input class="in" id="remNew" placeholder="یادآوری تازه…" style="padding:9px 12px"><button class="btn neon" id="remAdd" style="padding:9px">${ic('plus')}</button></div>
+    </div>
+    ${S.hesab.length > 1 ? `<div class="search">${ic('search')}<input id="hSearch" placeholder="جستجو در حساب‌ها" value="${esc(hesabQuery)}"></div>` : ''}
+    <div id="hList"></div>`;
+  const add = () => { const v = $('#remNew').value.trim(); if(!v) return; S.hrem.push({id:uid(), text:v, created:Date.now(), updated:Date.now()}); save(); renderHesab(); $('#remNew').focus(); };
+  $('#remAdd').onclick = add; $('#remNew').onkeydown = e => { if(e.key === 'Enter') add(); };
+  $('#remList').onclick = e => { const x = e.target.closest('[data-rdel]'); if(!x) return;
+    const r = S.hrem.find(y => y.id === x.dataset.rdel);
+    confirmBox(`یادآوری «${esc(r.text.slice(0,40))}» پاک شود؟`, 'پاک کن', () => { S.hrem = S.hrem.filter(y => y.id !== r.id); markDeleted(r.id); save(); }); };
+  if($('#hSearch')) $('#hSearch').addEventListener('input', e => { hesabQuery = e.target.value; drawHesabList(); });
+  drawHesabList();
+}
+// earlier days, newest first, grouped by Persian month
+function drawHesabList(){
+  const t = dayNum(Date.now()), q = hesabQuery.trim();
+  const list = S.hesab.filter(h => q ? HS.some(s => (h[s.k] || '').includes(q)) : h.day !== t).sort((a,b) => b.day - a.day);
+  let mon = '', html = '';
+  for(const h of list){
+    const m = jDate(dayStart(h.day), {month:'long'}) + ' ' + jDate(dayStart(h.day), {year:'numeric'}).replace(/[^۰-۹]/g, '');
+    if(m !== mon){ mon = m; html += `<div class="mon">${m}</div>`; }
+    html += hesabCard(h);
+  }
+  $('#hList').innerHTML = html || (q ? `<div class="empty" style="padding:30px">${ic('search')}<div>چیزی پیدا نشد</div></div>` : '');
+}
+function openHesab(dn){
+  const h = hesabOf(dn) || {id:'h' + dn, day:dn};
+  const d = dayStart(dn), t = dayNum(Date.now());
+  const rel = dn === t ? 'امروز · ' : dn === t - 1 ? 'دیروز · ' : '';
+  $('#sheet').innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet">
+    <h2>حساب ${rel}${weekday(d)} ${dayMonth(d)}</h2>
+    ${HS.map(s => `<div class="hsec" style="--c:${s.c}"><b>${s.t}</b><div class="hint">${s.h}</div><textarea data-hk="${s.k}" rows="1">${esc(h[s.k] || '')}</textarea></div>`).join('')}
+    <div class="confirm-row">${hesabOf(dn) ? `<button class="btn text" id="hDel" style="flex:0">${ic('trash')}</button>` : ''}<button class="btn text" id="hCancel">انصراف</button><button class="btn neon" id="hSave">ذخیره</button></div>
+  </div></div>`;
+  document.querySelectorAll('[data-hk]').forEach(e => { const fit = () => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px'; }; fit(); e.addEventListener('input', fit); });
+  const save1 = () => {
+    const vals = {}; document.querySelectorAll('[data-hk]').forEach(e => vals[e.dataset.hk] = e.value.trim());
+    const empty = !Object.values(vals).some(Boolean), had = hesabOf(dn);
+    if(empty){ if(had){ S.hesab = S.hesab.filter(x => x !== had); markDeleted(had.id); save(); } return; }
+    if(had) Object.assign(had, vals, {updated:Date.now()});
+    else S.hesab.push({...h, ...vals, created:Date.now(), updated:Date.now()});
+    save();
+  };
+  const changed = () => [...document.querySelectorAll('[data-hk]')].some(e => e.value.trim() !== (h[e.dataset.hk] || '').trim());
+  // tapping outside keeps what was written, like the notes
+  $('#sheetBg').addEventListener('click', e => { if(e.target.id === 'sheetBg'){ if(changed()) save1(); closeSheet(); } });
+  $('#hCancel').onclick = closeSheet;
+  $('#hSave').onclick = () => { save1(); closeSheet(); toast('ذخیره شد'); };
+  if($('#hDel')) $('#hDel').onclick = () => confirmBox('حساب این روز پاک شود؟', 'پاک کن', () => { const had = hesabOf(dn); S.hesab = S.hesab.filter(x => x !== had); markDeleted(had.id); save(); });
+  if(!hesabOf(dn)) setTimeout(() => $('[data-hk]') && $('[data-hk]').focus(), 300);
 }
 
 // ---------- notes ----------
@@ -776,7 +1035,7 @@ async function backupFile(){
   const file = new File([JSON.stringify({app:'myapp', v:1, data:S, files})], name, {type:'application/json'});
   const all = S.notes.flatMap(n => n.att || []);
   const caption = `🗂 پشتیبان «اپ من»\n📅 ${weekday(Date.now())} ${jDate(Date.now(),{day:'numeric',month:'long',year:'numeric'})} — ساعت ${hm(Date.now())}\n`
-    + `📝 ${faNum(S.notes.length)} یادداشت · 🖼 ${faNum(all.filter(a=>a.kind==='img').length)} عکس · 🎙 ${faNum(all.filter(a=>a.kind==='audio').length)} ویس · 🏆 ${faNum(S.challenges.length)} چالش\n`
+    + `📝 ${faNum(S.notes.length)} یادداشت · 🖼 ${faNum(all.filter(a=>a.kind==='img').length)} عکس · 🎙 ${faNum(all.filter(a=>a.kind==='audio').length)} ویس · 🔁 ${faNum(S.routines.length)} برنامه · ⚖️ ${faNum(S.hesab.length)} روز حساب · 🏆 ${faNum(S.challenges.length)} چالش\n`
     + `برای بازگردانی: اپ ← بیشتر ← بازگردانی از فایل`;
   return {file, caption, name};
 }
@@ -785,7 +1044,7 @@ async function restoreBackup(file){
     const o = JSON.parse(await file.text());
     const data = o.data || o; if(!data.challenges) throw 0;
     for(const [id, url] of Object.entries(o.files || {})) await DB.put(id, await (await fetch(url)).blob());
-    data.notes = data.notes || []; data.deleted = data.deleted || {};
+    data.notes = data.notes || []; data.deleted = data.deleted || {}; data.routines = data.routines || []; data.hesab = data.hesab || []; data.hrem = data.hrem || [];
     S = data; save(); render(); toast('بازگردانی شد');
   }catch(e){ toast('این فایل پشتیبان درست نیست'); }
 }
@@ -874,11 +1133,19 @@ function merge(L, R){
     for(const h of all){ const k = 'hit:' + c.id + ':' + h.pid + ':' + h.t; if(seen.has(k) || deleted[k]) continue; seen.add(k); hits.push(h); }
     return {...c, hits:hits.sort((a,b) => a.t - b.t)};
   });
+  // routines: newest settings win; tick days are combined from both sides (an untick is a deletion mark)
+  const routines = pick(L.routines, R.routines, 'updated').map(r => {
+    const done = {};
+    for(const x of [...(L.routines||[]), ...(R.routines||[])].filter(x => x.id === r.id))
+      for(const [k,t] of Object.entries(x.done || {})) if(!(deleted[`rdone:${r.id}:${k}`] >= t)) done[k] = Math.max(t, done[k] || 0);
+    return {...r, done};
+  });
   const names = (L.colorNamesAt||0) >= (R.colorNamesAt||0) ? {colorNames:L.colorNames, colorNamesAt:L.colorNamesAt} : {colorNames:R.colorNames, colorNamesAt:R.colorNamesAt};
-  return {...R, ...L, ...names, notes, challenges, deleted,
+  const hesab = pick(L.hesab, R.hesab, 'updated'), hrem = pick(L.hrem, R.hrem, 'updated');
+  return {...R, ...L, ...names, notes, challenges, routines, hesab, hrem, deleted,
     lastBackup:Math.max(L.lastBackup||0, R.lastBackup||0), colornoteImported:!!(L.colornoteImported || R.colornoteImported)};
 }
-const syncable = s => JSON.stringify({notes:s.notes, challenges:s.challenges, deleted:s.deleted, colorNames:s.colorNames||{}});
+const syncable = s => JSON.stringify({notes:s.notes, challenges:s.challenges, routines:s.routines||[], hesab:s.hesab||[], hrem:s.hrem||[], deleted:s.deleted, colorNames:s.colorNames||{}});
 
 async function syncNow(manual){
   if(!canSync()) return;
@@ -949,7 +1216,7 @@ function openSyncForm(){
 // live countdown without rebuilding the page
 let lastStates = '';
 function tick(){
-  const states = S.challenges.map(c => status(c)).join();
+  const states = S.challenges.map(c => status(c)).join() + '|' + dayNum(Date.now()); // new day → routines reset
   if(states !== lastStates){ lastStates = states; if(!$('#sheet').innerHTML) render(); return; }
   const now = Date.now();
   document.querySelectorAll('[data-cd]').forEach(el => {
@@ -1062,6 +1329,14 @@ async function share(c){
 // ---------- events ----------
 document.addEventListener('click', e => {
   if(e.target.closest('#sheet')) return;
+  const hd = e.target.closest('[data-hday]');
+  if(hd){ openHesab(+hd.dataset.hday); return; }
+  const rt = e.target.closest('[data-rtick]');
+  if(rt){ const r = S.routines.find(x => x.id === rt.dataset.rtick); if(r) toggleRoutine(r); return; }
+  const ro = e.target.closest('[data-routine]');
+  if(ro){ view.routine = ro.dataset.routine; view.open = null; render(); window.scrollTo(0,0); return; }
+  if(e.target.closest('#rDelBtn')){ const r = S.routines.find(x => x.id === view.routine); if(r) confirmBox(`برنامه‌ی «${esc(r.title)}» حذف شود؟`, 'حذف', () => {
+    S.routines = S.routines.filter(x => x.id !== r.id); markDeleted(r.id); view.routine = null; save(); }); return; }
   const t = e.target.closest('[data-open],[data-note],[data-hit],[data-undo],[data-tab],[data-goto],[data-theme-set],[data-cnames],#delBtn,#exportBtn,#importBtn,#syncNowBtn,#syncBtn');
   if(!t) return;
   if(t.dataset.cnames){ openColorNames(); return; }
@@ -1074,7 +1349,7 @@ document.addEventListener('click', e => {
     if(noteSel){ noteSel.has(t.dataset.note) ? noteSel.delete(t.dataset.note) : noteSel.add(t.dataset.note); showSel(); return; }
     openNote(S.notes.find(x => x.id === t.dataset.note)); }
   else if(t.dataset.open){ view.open = t.dataset.open; render(); window.scrollTo(0,0); }
-  else if(t.dataset.tab || t.dataset.goto){ noteSel = null; view.tab = t.dataset.tab || t.dataset.goto; view.open = null; render(); window.scrollTo(0,0); }
+  else if(t.dataset.tab || t.dataset.goto){ noteSel = null; view.tab = t.dataset.tab || t.dataset.goto; view.open = null; view.routine = null; render(); window.scrollTo(0,0); }
   else if(t.dataset.hit && c && status(c) === 'run'){
     c.hits.push({pid:t.dataset.hit, t:Date.now()}); c.updated = Date.now(); save(); render();
     if(navigator.vibrate) navigator.vibrate(60);
@@ -1102,11 +1377,11 @@ $('#fab').innerHTML = ic('plus');
 $('#backBtn').innerHTML = ic('back');
 $('#shareBtn').innerHTML = ic('share');
 $('#editBtn').innerHTML = ic('edit');
-const navLabels = {challenges:['trophy','چالش‌ها'], notes:['note','یادداشت‌ها'], more:['more','بیشتر']};
+const navLabels = {challenges:['trophy','چالش‌ها'], hesab:['scale','حساب'], notes:['note','یادداشت‌ها'], more:['more','بیشتر']};
 document.querySelectorAll('nav button').forEach(b => { const [i, l] = navLabels[b.dataset.tab]; b.innerHTML = ic(i) + `<span>${l}</span>`; });
-$('#fab').onclick = () => view.tab === 'notes' ? openNote(null) : openForm(null);
-$('#backBtn').onclick = () => { view.open = null; render(); };
-$('#editBtn').onclick = () => openForm(S.challenges.find(x => x.id === view.open));
+$('#fab').onclick = () => view.tab === 'notes' ? openNote(null) : view.tab === 'hesab' ? openHesab(dayNum(Date.now())) : openNewChooser();
+$('#backBtn').onclick = () => { view.open = null; view.routine = null; render(); };
+$('#editBtn').onclick = () => view.routine ? openRoutineForm(S.routines.find(x => x.id === view.routine)) : openForm(S.challenges.find(x => x.id === view.open));
 $('#shareBtn').onclick = () => share(S.challenges.find(x => x.id === view.open));
 
 importBaked();
