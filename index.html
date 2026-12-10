@@ -237,8 +237,9 @@ select.in{appearance:none}
 .rtick.on{background:var(--lime);border-color:var(--lime);box-shadow:0 0 16px rgba(157,255,58,.55)}
 .rtick:disabled{opacity:.3}
 .card.rdone{border-color:color-mix(in srgb, var(--lime) 40%, transparent)}
-.mini{display:flex;gap:5px;margin-top:7px}
-.mini i{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.mini{display:flex;gap:11px;margin-top:9px}
+.mini i{width:9px;height:9px;border-radius:50%;background:var(--line2);position:relative;cursor:pointer}
+.mini i::after{content:'';position:absolute;inset:-9px -6px}
 .mini i.ok{background:var(--lime);box-shadow:0 0 6px rgba(157,255,58,.6)}
 .mini i.miss{background:color-mix(in srgb, var(--red) 55%, transparent)}
 .mini i.now{outline:1.5px solid var(--neon);outline-offset:1.5px}
@@ -535,7 +536,7 @@ const periodLabel = k => faD(jDate(dayStart(k), {day:'numeric'}));
 function routineCard(r){
   const k = curKey(r), done = k !== null && isDoneR(r, k), s = streak(r);
   const last = periods(r, 7).reverse();
-  const mini = last.map(p => `<i class="${isDoneR(r,p) ? 'ok' : p === k ? 'now' : 'miss'}"></i>`).join('');
+  const mini = last.map(p => `<i class="${isDoneR(r,p) ? 'ok' : p === k ? 'now' : 'miss'}" data-rmini="${r.id}" data-k="${p}"></i>`).join('');
   const sub = k === null ? `امروز روزش نیست · بعدی ${nextDayText(r)}` : `${esc(freqText(r))}${s ? ` · ${faNum(s)} ${unitWord(r)} پشت سر هم` : ''}`;
   return `<div class="card row ${done ? 'rdone' : ''}" data-routine="${r.id}" style="cursor:pointer">
     <button class="rtick ${done ? 'on' : ''}" data-rtick="${r.id}" ${k === null ? 'disabled' : ''}>${done ? ic('check') : ''}</button>
@@ -1224,7 +1225,8 @@ function renderMore(){
       <div class="set-row" id="importBtn"><div class="ico">${ic('upload')}</div><div class="grow"><b style="font-weight:500">بازگردانی از فایل</b>
         <div class="muted">همه‌چیز با محتوای فایل جایگزین می‌شود</div></div></div>
     </div>
-    <div class="muted" style="padding:6px 6px">پشتیبان شامل یادداشت‌ها، عکس‌ها، ویس‌ها و چالش‌هاست. آن را در «پیام‌های ذخیره‌شده»ی تلگرام بفرست. ${canSync() ? 'همگام‌سازی روشن است و نسخه‌ی قفل‌شده‌ی اطلاعات در گیت‌هاب هم هست.' : 'اطلاعات اپ فقط روی همین دستگاه است.'}</div>`;
+    <div class="muted" style="padding:6px 6px">پشتیبان شامل یادداشت‌ها، عکس‌ها، ویس‌ها و چالش‌هاست. آن را در «پیام‌های ذخیره‌شده»ی تلگرام بفرست. ${canSync() ? 'همگام‌سازی روشن است و نسخه‌ی قفل‌شده‌ی اطلاعات در گیت‌هاب هم هست.' : 'اطلاعات اپ فقط روی همین دستگاه است.'}</div>
+    <div class="muted center" style="font-size:11px;padding:10px">نسخه‌ی ۱۹ آذر ۱۴۰۵ · ۲</div>`;
 }
 
 // ---------- online sync: encrypted on the device, stored in the user's private GitHub repo ----------
@@ -1560,6 +1562,8 @@ document.addEventListener('click', e => {
   if(e.target.closest('#sheet')) return;
   const hd = e.target.closest('[data-hday]');
   if(hd){ openHesab(+hd.dataset.hday); return; }
+  const rm = e.target.closest('[data-rmini]');
+  if(rm){ const r = S.routines.find(x => x.id === rm.dataset.rmini); if(r) toggleRoutine(r, +rm.dataset.k); return; }
   const rd = e.target.closest('[data-rday]');
   if(rd){ const r = S.routines.find(x => x.id === view.routine); if(r) toggleRoutine(r, +rd.dataset.rday); return; }
   const rt = e.target.closest('[data-rtick]');
